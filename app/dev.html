@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CareVoice developer voice test</title>
+<style>
+body{font:18px/1.45 "Segoe UI",system-ui,sans-serif;max-width:640px;margin:0 auto;padding:18px;background:#eef3fa;color:#1d2a4d}
+h1{font-size:24px;margin:0 0 6px}
+label{display:inline-block;margin:6px 12px 6px 0}
+select,button{font:inherit;padding:10px 14px;border-radius:12px;border:2px solid #cfd8ea;background:#fff;color:#1d2a4d}
+button.go{background:#1b8a5a;color:#fff;border-color:#1b8a5a}
+button.no{background:#b3261e;color:#fff;border-color:#b3261e}
+button:disabled{opacity:.5}
+.chip{display:inline-block;margin:4px 6px 4px 0;padding:8px 14px;border-radius:999px;font-weight:600}
+.ok{background:#1d2a4d;color:#fff}
+.bad{background:#ffb703;color:#1d2a4d}
+.box{background:#fff;border:2px solid #cfd8ea;border-radius:16px;padding:12px;margin:10px 0;min-height:52px}
+.mute{color:#56607a}
+</style>
+</head>
+<body>
+<h1>Voice test (developer page)</h1>
+<p class="mute">Use Chrome with internet. Press Start, say several names with pauses in between, then press Stop or say "done".</p>
+<label>Language
+  <select id="lang">
+    <option value="hi">hi (listens in hi-IN)</option>
+    <option value="en">en (listens in en-IN)</option>
+    <option value="hn">hn (listens in en-IN)</option>
+  </select>
+</label>
+<label>List
+  <select id="list">
+    <option value="children">Children</option>
+    <option value="mothers">Mothers</option>
+  </select>
+</label>
+<div>
+  <button id="start" class="go">Start</button>
+  <button id="stop" class="no" disabled>Stop</button>
+</div>
+<p>Status: <b id="status">idle</b></p>
+<h3>Hearing right now</h3>
+<div class="box" id="interim"></div>
+<h3>Everything heard so far</h3>
+<div class="box" id="final"></div>
+<h3>Matched names</h3>
+<div class="box" id="matched"></div>
+<h3>Not recognised</h3>
+<div class="box" id="unmatched"></div>
+<p id="flags" class="mute"></p>
+<script src="js/speech.js"></script>
+<script src="js/matcher.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var session = null;
+
+function chips(target, items, cls) {
+  target.replaceChildren();
+  items.forEach(function (text) {
+    var s = document.createElement("span");
+    s.className = "chip " + cls;
+    s.textContent = text;
+    target.append(s);
+  });
+}
+
+function update(full) {
+  var lang = $("lang").value;
+  var r = Matcher.extractNames(full, Matcher[$("list").value]);
+  chips($("matched"), r.matched.map(function (e) { return Matcher.displayName(e, lang); }), "ok");
+  chips($("unmatched"), r.unmatched, "bad");
+  $("flags").textContent = "everyone word heard: " + r.all + "   stop word heard: " + r.stop;
+  return r;
+}
+
+function setRunning(on) {
+  $("start").disabled = on;
+  $("stop").disabled = !on;
+  $("status").textContent = on ? "listening (keeps going through pauses)" : "stopped";
+}
+
+$("start").onclick = function () {
+  if (!Speech.supported()) { $("status").textContent = "speech recognition is not supported here: use Chrome"; return; }
+  $("final").textContent = "";
+  $("interim").textContent = "";
+  update("");
+  setRunning(true);
+  session = Speech.listen({
+    lang: Speech.recognitionLang($("lang").value),
+    onInterim: function (t) { $("interim").textContent = t; },
+    onFinal: function (t, full) {
+      $("final").textContent = full;
+      var r = update(full);
+      if (r.stop && session) session.stop();
+    },
+    onEnd: function () { setRunning(false); },
+    onError: function (code) { $("status").textContent = "problem: " + code; }
+  });
+  if (!session) setRunning(false);
+};
+
+$("stop").onclick = function () { if (session) session.stop(); };
+</script>
+</body>
+</html>
