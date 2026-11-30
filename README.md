@@ -7,6 +7,7 @@ A voice-first daily register for Anganwadi workers. She speaks names, the app bu
     docker compose up --build
 
 Open http://localhost:8080 in **Chrome** and allow the microphone. No .env file or API keys are needed.
+Live demo: https://mohammed-sohail-1151.github.io/CareVoice/ (open in **Chrome**, allow the microphone)
 
 ## How to use it
 1. **Attendance**: press Absent, say the absent children's names (pauses are fine), then say "done" or "बस" or press Done. Say "haan" or press Yes. The app then offers to mark everyone else Present.
